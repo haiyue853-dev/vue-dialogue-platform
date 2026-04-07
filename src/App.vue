@@ -1,60 +1,64 @@
 <template>
-  <div class="day1-page">
-    <el-card class="card">
-      <template #header>
-        <div class="header">
-          <span>Vue-LLM Mine</span>
-          <el-tag type="success">Day 1</el-tag>
-        </div>
-      </template>
+  <!-- 左侧+右侧聊天部分 -->
+   <div class="layout-root">
+    <!-- 左侧区域：用于放会话列表。 -->
+     <aside class="left-panel">
+      <!-- 监听子组件抛出的callR事件 -->
+       <ConversationSidebar @callR="handleHistorySelect" />
 
-      <p class="intro">恭喜你，项目初始化已经完成。今天目标是确认基础运行链路。</p>
+     </aside>
+     <!-- 右侧区域 -->
+      <section class="right-panel">
+        <ChatMessage ref="chatPanelRef" />
 
-      <el-alert
-        title="现在你已经接入 Vue + Pinia + Element Plus"
-        type="success"
-        :closable="false"
-        show-icon
-      />
+      </section>
 
-      <ul class="todo">
-        <li>1. 运行 npm run dev</li>
-        <li>2. 确认页面正常显示这个卡片</li>
-        <li>3. 明天开始搭建左右布局（App 骨架）</li>
-      </ul>
-    </el-card>
-  </div>
+   </div>
+  
 </template>
 
+<script setup>
+// ref 是 Vue 的响应式 API。
+// 这里我们用它来保存“右侧聊天组件的引用”。
+import { ref } from "vue"
+//导入组件
+import ConversationSidebar from "./components/chat/ConversationSidebar.vue";
+import ChatMessage from "./views/chatMessage.vue";
+const chatPanelRef = ref(null)
+const handleHistorySelect=(conversation)=>{
+  chatPanelRef.value?.selecthistory?.(conversation)
+}
+
+
+
+
+</script>
+
 <style scoped>
-.day1-page {
-  min-height: 100vh;
+.layout-root{
+  height: 100vh;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
+  background: #020617;
+}
+.left-panel {
+  width: 360px;
+  min-width: 300px;
+  max-width: 420px;
+  height: 100%;
+}
+.right-panel {
+  flex: 1;
+  min-width: 0; /* 这行很常见，防止 flex 子项内容过长时把布局撑坏 */
+  height: 100%;
+}
+@media (max-width: 1024px){
+.left-panel {
+  width: 300px;
+  min-width: 260px;
+
+}
 }
 
-.card {
-  width: min(680px, 100%);
-}
 
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-weight: 600;
-}
 
-.intro {
-  margin: 0 0 16px;
-  color: #334155;
-}
-
-.todo {
-  margin: 16px 0 0;
-  padding-left: 18px;
-  color: #334155;
-  line-height: 1.8;
-}
 </style>
