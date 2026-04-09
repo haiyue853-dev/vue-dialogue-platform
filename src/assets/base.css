@@ -1,0 +1,21 @@
+:root {
+  --app-bg: #f8fafc;
+  --panel-bg: #ffffff;
+  --sidebar-bg: #e2e8f0;
+  --text-color: #0f172a;
+  --sub-text-color: #475569;
+  --border-color: #cbd5e1;
+  --item-bg: #ffffff;
+  --item-active-bg: #dbeafe;
+}
+
+[data-theme="dark"] {
+  --app-bg: #020617;
+  --panel-bg: #0f172a;
+  --sidebar-bg: #111827;
+  --text-color: #e2e8f0;
+  --sub-text-color: #94a3b8;
+  --border-color: #1e293b;
+  --item-bg: #1f2937;
+  --item-active-bg: #374151;
+}

@@ -1,3 +1,18 @@
+
+<script setup>
+// ref 是 Vue 的响应式 API。
+// 这里我们用它来保存“右侧聊天组件的引用”。
+import { ref } from "vue"
+//导入组件
+import ConversationSidebar from "./components/chat/ConversationSidebar.vue";
+import ChatMessage from "./views/chatMessage.vue";
+const chatPanelRef = ref(null)
+const handleHistorySelect=(conversation)=>{
+  chatPanelRef.value?.selecthistory?.(conversation)
+}
+
+
+</script>
 <template>
   <!-- 左侧+右侧聊天部分 -->
    <div class="layout-root">
@@ -16,29 +31,11 @@
    </div>
   
 </template>
-
-<script setup>
-// ref 是 Vue 的响应式 API。
-// 这里我们用它来保存“右侧聊天组件的引用”。
-import { ref } from "vue"
-//导入组件
-import ConversationSidebar from "./components/chat/ConversationSidebar.vue";
-import ChatMessage from "./views/chatMessage.vue";
-const chatPanelRef = ref(null)
-const handleHistorySelect=(conversation)=>{
-  chatPanelRef.value?.selecthistory?.(conversation)
-}
-
-
-
-
-</script>
-
 <style scoped>
 .layout-root{
   height: 100vh;
   display: flex;
-  background: #020617;
+  background: var(--app-bg);
 }
 .left-panel {
   width: 360px;

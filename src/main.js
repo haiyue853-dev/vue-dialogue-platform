@@ -1,14 +1,20 @@
-import { createApp } from "vue";
-import { createPinia } from "pinia";
-import ElementPlus from "element-plus";
-import "element-plus/dist/index.css";
+import { createApp } from "vue"
+import { createPinia } from "pinia"
+import ElementPlus from "element-plus"
+import "element-plus/dist/index.css"
 
-import "./style.css";
-import App from "./App.vue";
+import "./style.css"
+import "./assets/base.css"
+import App from "./App.vue"
+import { useThemeStore } from "./stores/theme"
 
-const app = createApp(App);
-const pinia = createPinia();
+const app = createApp(App)
+const pinia = createPinia()
 
-app.use(pinia);
-app.use(ElementPlus);
-app.mount("#app");
+app.use(pinia)
+app.use(ElementPlus)
+// 在挂载前先初始化主题
+const themeStore = useThemeStore(pinia)
+themeStore.initTheme()
+
+app.mount("#app")

@@ -12,15 +12,17 @@
       <el-button type="primary" class="w-full" disabled>
         新建对话(Day3+ 接 Pinia)
       </el-button>
-      <el-input>
-        placeholder="搜索会话(Day3+ 实现)"
+      <el-input placeholder="搜索会话(Day3+ 实现)"
         disabled
         clearable
+        />
+      
         <el-button class="w-full" @click="emitDemoSelect">
            演练：选择会话
         </el-button>
-      </el-input>
-
+        <el-button class="w-full" @click="themeStore.toggleTheme()">
+          切换主题：当前 {{ themeStore.theme }}
+        </el-button>
     </section>
 
     <section class="sidebar-list">
@@ -35,25 +37,28 @@
 </template>
 
 <script setup>
-const emit = defineEmits(["callR"]);
+import { useThemeStore } from "../../stores/theme"
+
+const emit = defineEmits(["callR"])
+const themeStore = useThemeStore()
 const emitDemoSelect = () => {
-  emit("callR", "示例会话");
-};
+  emit("callR", "示例会话")
+}
 </script>
 
 <style scoped>
-.sidebar-wrap{
+.sidebar-wrap {
   height: 100%;
   display: flex;
   flex-direction: column;
   gap: 16px;
   padding: 16px;
-  background: #111827;
-  color: #f3f4f6;
-  border-right: 1px solid #1f2937;
+  background: var(--sidebar-bg);
+  color: var(--text-color);
+  border-right: 1px solid var(--border-color);
   box-sizing: border-box;
-
 }
+
 .sidebar-header h2 {
   margin: 0;
   font-size: 18px;
@@ -61,14 +66,19 @@ const emitDemoSelect = () => {
 /* 副标题样式 */
 .sidebar-header p {
   margin: 6px 0 0;
-  color: #9ca3af;
+  color: var(--sub-text-color);
   font-size: 13px;
 }
 .sidebar-actions {
   display: flex;
   flex-direction: column;
   gap: 10px;
+
 }
+.sidebar-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
 /* 通用全宽类名 */
 .w-full {
   width: 100%;
@@ -84,14 +94,15 @@ const emitDemoSelect = () => {
 .fake-item {
   padding: 10px 12px;
   border-radius: 8px;
-  background: #1f2937;
+  background: var(--item-bg);
+  color: var(--text-color);
   cursor: default;
   font-size: 14px;
 }
 
 .fake-item.active {
-  background: #374151;
-  border: 1px solid #4b5563;
+  background: var(--item-active-bg);
+  border: 1px solid var(--border-color);
 }
 
 </style>
