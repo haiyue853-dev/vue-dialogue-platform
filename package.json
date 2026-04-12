@@ -12,7 +12,12 @@
     "@element-plus/icons-vue": "^2.3.2",
     "axios": "^1.14.0",
     "element-plus": "^2.13.6",
+    "highlight.js": "^11.11.1",
+    "jszip": "^3.10.1",
+    "markdown-it": "^14.1.1",
+    "pdfjs-dist": "^5.6.205",
     "pinia": "^3.0.4",
+    "pinia-plugin-persistedstate": "^4.7.1",
     "vue": "^3.3.4"
   },
   "devDependencies": {
