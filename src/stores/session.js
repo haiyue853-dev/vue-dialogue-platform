@@ -12,12 +12,46 @@ export const useSessionStore = defineStore("session", () => {
     },
   })
 
+  // Day24 新增：每个会话每条消息对应的推理文本
+  const reason = ref({
+    默认会话: [],
+  })
+
+  // Day24 新增：每条推理是否展开
+  const showReason = ref({
+    默认会话: [],
+  })
+
+
   // 当前查看的会话
   const curname = ref("默认会话")
   // 会话是否在侧栏可见（Day9 新增）
   const visibility = ref({
     默认会话: true,
   })
+  // Day29 新增：当前选中的模型
+  const model = ref("deepseek-chat")
+
+  // Day29 新增：可选模型列表
+  const modelOptions = [
+    {
+      label: "普通模式",
+      value: "deepseek-chat",
+    },
+    {
+      label: "深度思考",
+      value: "deepseek-reasoner",
+    },
+  ]
+
+  // Day29 新增：设置当前模型
+  const setModel = (value) => {
+    model.value = value || "deepseek-chat"
+  }
+
+
+
+
 
   // 记录“待激活空会话”（Day9 新增）
   // 场景：点了新建但还没发第一条消息
@@ -34,12 +68,19 @@ export const useSessionStore = defineStore("session", () => {
     if (visibility.value[name] === undefined) {
       visibility.value[name] = true
     }
+    if (!reason.value[name]) {
+      reason.value[name] = []
+    }
+    if (!showReason.value[name]) {
+      showReason.value[name] = []
+    }
   }
 
   // Day22 新增：创建一个空白会话，并初始化可见性
   const createEmptySession = (name) => {
     const sessionName = name || "默认会话"
-
+    reason.value[sessionName] = []
+    showReason.value[sessionName] = []
     session.value[sessionName] = {
       messages: [],
       updatedAt: now(),
@@ -70,6 +111,13 @@ export const useSessionStore = defineStore("session", () => {
 
     visibility.value[trimedName] = visibility.value[oldName]
     delete visibility.value[oldName]
+
+    reason.value[trimedName] = reason.value[oldName] || []
+    delete reason.value[oldName]
+
+    showReason.value[trimedName] = showReason.value[oldName] || []
+    delete showReason.value[oldName]
+
     if (pendingConversation.value === oldName) {
       pendingConversation.value = trimedName
     }
@@ -88,6 +136,10 @@ export const useSessionStore = defineStore("session", () => {
 
     delete session.value[name]
     delete visibility.value[name]
+
+    delete reason.value[name]
+    delete showReason.value[name]
+
 
     if (pendingConversation.value === name) {
       pendingConversation.value = null
@@ -113,6 +165,9 @@ export const useSessionStore = defineStore("session", () => {
   const clearAllSessions = () => {
     session.value = {}
     visibility.value = {}
+    reason.value = {}
+    showReason.value = {}
+
     pendingConversation.value = null
 
     const fallbackName = createEmptySession("默认会话")
@@ -134,6 +189,11 @@ export const useSessionStore = defineStore("session", () => {
   const sessionpush = (msg) => {
     ensureSession(curname.value)
     session.value[curname.value].messages.push(msg)
+
+    reason.value[curname.value].push("")
+    // 新增一条消息时，思考过程默认关闭
+    showReason.value[curname.value].push(false)
+
     session.value[curname.value].updatedAt = now()
     // Day9 关键：空白会话首次有真实内容后，才显示在侧栏
     const hasContent = Boolean((msg?.content || "").trim())
@@ -152,6 +212,108 @@ export const useSessionStore = defineStore("session", () => {
     ensureSession(curname.value)
     return session.value[curname.value].messages
   }
+
+  // Day24 新增：向最后一条消息追加推理增量
+  const reasonAdd = (delta) => {
+    ensureSession(curname.value)
+    const list = reason.value[curname.value]
+    if (!list.length) return
+    list[list.length - 1] += delta || ""
+  }
+
+  // Day24 新增：切换某条消息推理显示状态
+  const toggleReasonVisibility = (index) => {
+    ensureSession(curname.value)
+    const visibleList = showReason.value[curname.value]
+    if (index < 0 || index >= visibleList.length) return
+    visibleList[index] = !visibleList[index]
+  }
+
+
+  // Day23 新增：删除当前会话指定下标的消息
+  const removeMessageAt = (index) => {
+    ensureSession(curname.value)
+
+    const currentMessages = session.value[curname.value].messages
+    if (index < 0 || index >= currentMessages.length) {
+      return { ok: false, message: "消息下标无效" }
+    }
+
+    currentMessages.splice(index, 1)
+
+    reason.value[curname.value].splice(index, 1)
+    showReason.value[curname.value].splice(index, 1)
+
+    session.value[curname.value].updatedAt = now()
+
+    return { ok: true }
+  }
+
+  // Day27 新增：按下标批量删除消息（用于按对话轮次删除）
+  const removeMessagesByIndices = (indices) => {
+    ensureSession(curname.value)
+
+    const currentMessages = session.value[curname.value].messages
+    if (!Array.isArray(indices) || !indices.length) {
+      return { ok: false, message: "请选择要删除的消息" }
+    }
+
+    const validIndices = [...new Set(indices)]
+      .filter((index) => Number.isInteger(index) && index >= 0 && index < currentMessages.length)
+      .sort((a, b) => b - a)
+
+    if (!validIndices.length) {
+      return { ok: false, message: "没有可删除的消息" }
+    }
+
+    validIndices.forEach((index) => {
+      currentMessages.splice(index, 1)
+      reason.value[curname.value].splice(index, 1)
+      showReason.value[curname.value].splice(index, 1)
+    })
+
+    session.value[curname.value].updatedAt = now()
+    return { ok: true, count: validIndices.length }
+  }
+  // Day24 修改：整体替换当前会话消息
+  const replaceCurrentMessages = (newMessages) => {
+    ensureSession(curname.value)
+
+    const nextMessages = Array.isArray(newMessages) ? newMessages : []
+    //把传进来的新消息变成合法数组，不是数组就给空数组
+    const oldReason = reason.value[curname.value] || []
+    const oldVisible = showReason.value[curname.value] || []
+
+    session.value[curname.value].messages = nextMessages
+    //直接把旧消息全部替换成新消息
+    reason.value[curname.value] = oldReason.slice(0, nextMessages.length)
+    showReason.value[curname.value] = oldVisible.slice(0, nextMessages.length)
+    // 截取到和新消息一样的长度
+    // 新消息比旧状态多，就补空字符串，保证长度一样
+    while (reason.value[curname.value].length < nextMessages.length) {
+      reason.value[curname.value].push("")
+    }
+    // 给 showReason 补 true，保证长度一致
+    while (showReason.value[curname.value].length < nextMessages.length) {
+      showReason.value[curname.value].push(false)
+    }
+
+    session.value[curname.value].updatedAt = now()
+    return { ok: true }
+  }
+
+  const getMessagesBefore = (index) => {
+    ensureSession(curname.value)
+    const currentMessages = session.value[curname.value].messages
+    if (index < 0 || index >= currentMessages.length) {
+      return []
+    }
+
+    return currentMessages.slice(0, index)
+  }
+
+
+
 
   // 新建会话并切换
   // Day9 关键：新建会话逻辑
@@ -218,7 +380,18 @@ export const useSessionStore = defineStore("session", () => {
     getLatestSessionName,
     renameSession,
     removeSession,
-    clearAllSessions
+    clearAllSessions,
+    removeMessageAt,
+    removeMessagesByIndices,
+    replaceCurrentMessages,
+    getMessagesBefore,
+    reasonAdd,
+    toggleReasonVisibility,
+    reason,
+    showReason,
+    model,
+    modelOptions,
+    setModel
   }
 
 

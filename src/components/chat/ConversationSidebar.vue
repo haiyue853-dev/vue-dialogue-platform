@@ -5,21 +5,22 @@
       <h2>
         vue-llm-mine
       </h2>
-      <p>左边会话栏</p>
 
     </header>
     <section class="sidebar-actions">
       <el-button type="primary" class="w-full" @click="handleNewChat">
-        新建对话
+        新建对话 
       </el-button>
-      <el-input placeholder="搜索会话(标题/预览)"
+      <el-button class="w-full" type="danger" plain @click="handleClearAllSessions">
+         清空全部会话
+      </el-button>
+      <el-input 
+        class="session-search"
+        placeholder="搜索会话"
         v-model="searchKeyword"
         clearable
         />
-      
-        <el-button class="w-full" @click="emitDemoSelect">
-           演练：选择会话
-        </el-button>
+    
         <el-button class="w-full" @click="themeStore.toggleTheme()">
           切换主题：当前 {{ themeStore.theme }}
         </el-button>
@@ -29,6 +30,7 @@
       不再写死“实例会话/产品需求讨论”
     -->
     <section class="sidebar-list">
+      <template v-if="displayList.length">
       <div
       v-for="item in displayList"
       :key="item.name"
@@ -36,12 +38,26 @@
       :class="{ active: item.name === sessionStore.curname }"
       @click="handleSelectSession(item.name)"
       >
+
       <div class="session-top">
         <span class="session-title">{{ item.name }}</span>
         <span class="session-time">{{ formatTime(item.updatedAt) }}</span>
       </div>
+
       <p class="session-preview">{{ item.preview }}</p>
+        <div class="session-actions">
+      <el-button text size="small" @click.stop="handleRenameSession(item.name)">
+      重命名
+      </el-button>
+        <el-button text size="small" type="danger" @click.stop="handleDeleteSession(item.name)">
+      删除
+        </el-button>
+        </div>
       </div>
+    </template>
+    <div v-else class="list-empty">
+    {{ searchKeyword.trim() ? "没有匹配的会话" : "暂无会话" }}
+    </div>
 
     </section>
    </aside>
@@ -51,35 +67,97 @@
 
 <script setup>
 import { computed, ref } from "vue"
+import { ElMessage, ElMessageBox } from "element-plus"
 import { useThemeStore } from "../../stores/theme"
 import { useSessionStore } from "../../stores/session"
 
-const emit = defineEmits(["callR"])
 const themeStore = useThemeStore()
 const sessionStore = useSessionStore()
 const searchKeyword = ref("")
-/**
- * 点击“演练按钮”时：
- * 如果示例会话不存在，就先创建
- * 再通知父组件切换右侧
- */
-const emitDemoSelect = () => {
-  sessionStore.setCurrent("示例会话")
-  emit("callR", "示例会话")
-  }
- 
 
-const handleNewChat=()=>{
-  const name = sessionStore.newChat()
-  emit("callR", name)
-
+// Day22 新增：统一切换当前会话
+const syncCurrentConversation = () => {
+  sessionStore.setCurrent(sessionStore.curname)
 }
+const handleNewChat=()=>{
+  sessionStore.newChat()
+}
+
+
+// Day22 新增：重命名会话
+const handleRenameSession = async (name) => {
+  try {
+    const { value } = await ElMessageBox.prompt("请输入新的会话名称", "重命名会话", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      inputValue: name,
+      inputValidator: (inputValue) => {
+        if (!inputValue || !inputValue.trim()) {
+          return "会话名不能为空"
+        }
+        return true
+      },
+    })
+
+    const result = sessionStore.renameSession(name, value)
+
+    if (!result.ok) {
+      ElMessage.error(result.message)
+      return
+    }
+
+    ElMessage.success("重命名成功")
+    syncCurrentConversation()
+  } catch {
+    // 用户取消时不处理
+  }
+}
+// Day22 新增：删除单个会话
+const handleDeleteSession = async (name) => {
+  try {
+    await ElMessageBox.confirm(`确定删除会话「${name}」吗？`, "删除会话", {
+      confirmButtonText: "删除",
+      cancelButtonText: "取消",
+      type: "warning",
+    })
+
+    const result = sessionStore.removeSession(name)
+
+    if (!result.ok) {
+      ElMessage.error(result.message)
+      return
+    }
+
+    ElMessage.success("删除成功")
+    syncCurrentConversation()
+  } catch {
+    // 用户取消时不处理
+  }
+}
+
+// Day22 新增：清空全部会话
+const handleClearAllSessions = async () => {
+  try {
+    await ElMessageBox.confirm("确定清空全部会话吗？该操作不可撤销。", "清空全部", {
+      confirmButtonText: "清空",
+      cancelButtonText: "取消",
+      type: "warning",
+    })
+
+    sessionStore.clearAllSessions()
+    ElMessage.success("已清空全部会话")
+    syncCurrentConversation()
+  } catch {
+    // 用户取消时不处理
+  }
+}
+
 /**
  * 点击某个已有会话
- * 通知父组件切换右侧
+ * 直接切换当前会话
  */
  const handleSelectSession = (name) => {
-  emit("callR", name)
+  sessionStore.setCurrent(name)
 }
 // Day8 核心：搜索 + 排序
 const displayList = computed(() => {
@@ -120,12 +198,6 @@ const formatTime = (ts) => {
 .sidebar-header h2 {
   margin: 0;
   font-size: 18px;
-}
-/* 副标题样式 */
-.sidebar-header p {
-  margin: 6px 0 0;
-  color: var(--sub-text-color);
-  font-size: 13px;
 }
 .sidebar-actions {
   display: flex;
@@ -183,6 +255,28 @@ const formatTime = (ts) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.session-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.session-actions :deep(.el-button) {
+  padding: 4px 6px;
+}
+.session-search {
+  width: 100%;
+}
+
+.list-empty {
+  padding: 14px 10px;
+  border: 1px dashed var(--border-color);
+  border-radius: 8px;
+  color: var(--sub-text-color);
+  font-size: 13px;
+  text-align: center;
 }
 
 
